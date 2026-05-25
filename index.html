@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger — Monthly Salary Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4ede4;
+    --paper: #faf5ed;
+    --ink: #1a1715;
+    --ink-soft: #4a423b;
+    --accent: #c2410c;
+    --accent-soft: #fde7d3;
+    --green: #166534;
+    --green-soft: #d9f0d9;
+    --red: #991b1b;
+    --shadow: 6px 6px 0 0 var(--ink);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    min-height: 100vh;
+    padding: 24px 16px;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(194, 65, 12, 0.04) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(22, 101, 52, 0.04) 0%, transparent 40%);
+  }
+  .login-wrap { min-height: calc(100vh - 48px); display: flex; align-items: center; justify-content: center; }
+  .login-card {
+    background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow);
+    padding: 48px 36px; max-width: 420px; width: 100%; text-align: center; position: relative;
+  }
+  .login-card::before {
+    content: "№ 001"; position: absolute; top: 12px; right: 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--ink-soft);
+  }
+  .brand { font-size: 48px; font-weight: 800; font-style: italic; letter-spacing: -0.03em; line-height: 1; margin-bottom: 8px; }
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 32px;
+  }
+  .divider { height: 1px; background: var(--ink); margin: 24px 0; position: relative; }
+  .divider::after {
+    content: "✦"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--paper); padding: 0 12px; font-size: 14px;
+  }
+  .login-card label {
+    display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft);
+    margin-bottom: 8px; text-align: left;
+  }
+  .login-card input {
+    width: 100%; padding: 14px 16px; border: 2px solid var(--ink); background: var(--bg);
+    font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: 0.3em;
+    text-align: center; margin-bottom: 16px;
+  }
+  .login-card input:focus { outline: none; background: var(--accent-soft); }
+  .btn {
+    width: 100%; padding: 14px; background: var(--ink); color: var(--paper);
+    border: 2px solid var(--ink); font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 0 var(--accent); }
+  .btn:active { transform: translate(0, 0); box-shadow: none; }
+  .btn-secondary { background: transparent; color: var(--ink); }
+  .btn-secondary:hover { background: var(--accent-soft); }
+  .btn-danger { background: var(--red); border-color: var(--red); }
+  .btn-danger:hover { box-shadow: 4px 4px 0 0 var(--ink); }
+  .error-msg {
+    color: var(--red); font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.1em; margin-bottom: 12px; min-height: 14px;
+  }
+  .hint {
+    margin-top: 24px; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    letter-spacing: 0.15em; color: var(--ink-soft); text-transform: uppercase;
+  }
+  .app { display: none; max-width: 1100px; margin: 0 auto; }
+  .app.active { display: block; }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 20px; border-bottom: 2px solid var(--ink); margin-bottom: 28px;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .header-left .title { font-size: 56px; font-weight: 800; font-style: italic; letter-spacing: -0.03em; line-height: 0.95; }
+  .header-left .subtitle {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink-soft); margin-top: 6px;
+  }
+  .tabs {
+    display: flex; gap: 0; margin-bottom: 24px;
+    border: 2px solid var(--ink); background: var(--paper); box-shadow: var(--shadow);
+  }
+  .tab {
+    flex: 1; padding: 14px; text-align: center; background: var(--paper);
+    border: none; border-right: 2px solid var(--ink); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+    color: var(--ink-soft); font-weight: 600;
+  }
+  .tab:last-child { border-right: none; }
+  .tab.active { background: var(--ink); color: var(--paper); }
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow);
+    padding: 16px 20px; margin-bottom: 28px;
+  }
+  .month-nav-btn {
+    background: var(--bg); border: 2px solid var(--ink); width: 40px; height: 40px;
+    font-family: 'JetBrains Mono', monospace; font-size: 18px; cursor: pointer;
+    font-weight: 600; line-height: 1;
+  }
+  .month-nav-btn:hover { background: var(--accent); color: var(--paper); }
+  .month-display { text-align: center; flex: 1; }
+  .month-display .month-name { font-size: 28px; font-weight: 800; font-style: italic; letter-spacing: -0.02em; line-height: 1; }
+  .month-display .month-meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink-soft); margin-top: 4px;
+  }
+  .summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    border: 2px solid var(--ink); background: var(--paper); box-shadow: var(--shadow);
+    margin-bottom: 28px;
+  }
+  .summary-cell { padding: 24px 22px; border-right: 2px solid var(--ink); position: relative; }
+  .summary-cell:last-child { border-right: none; }
+  .summary-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 12px;
+  }
+  .summary-value { font-size: 34px; font-weight: 600; font-style: italic; letter-spacing: -0.02em; line-height: 1; word-break: break-word; }
+  .summary-cell.savings { background: var(--green-soft); }
+  .summary-cell.savings .summary-value { color: var(--green); }
+  .summary-cell.savings.negative { background: #fde2e2; }
+  .summary-cell.savings.negative .summary-value { color: var(--red); }
+  .savings-bar { margin-top: 12px; height: 4px; background: var(--ink); opacity: 0.15; position: relative; overflow: hidden; }
+  .savings-bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--green); width: 0%; transition: width 0.4s ease; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
+  .panel { background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow); padding: 24px; }
+  .panel-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px dashed var(--ink);
+  }
+  .panel-title { font-size: 24px; font-weight: 800; font-style: italic; letter-spacing: -0.02em; }
+  .panel-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; color: var(--ink-soft); }
+  .add-row { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; margin-bottom: 16px; }
+  .add-row input {
+    padding: 10px 12px; border: 2px solid var(--ink); background: var(--bg);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+  .add-row input:focus { outline: none; background: var(--accent-soft); }
+  .add-row button {
+    padding: 10px 16px; background: var(--accent); color: var(--paper);
+    border: 2px solid var(--ink); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; font-weight: 600;
+  }
+  .add-row button:hover { background: var(--ink); }
+  .list { list-style: none; }
+  .list li {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 12px;
+    align-items: center; padding: 12px 0; border-bottom: 1px dotted var(--ink-soft);
+  }
+  .list li:last-child { border-bottom: none; }
+  .item-name { font-size: 17px; font-weight: 400; }
+  .item-amount { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+  .income .item-amount { color: var(--green); }
+  .expense .item-amount { color: var(--red); }
+  .item-delete {
+    background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 18px;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+  }
+  .item-delete:hover { color: var(--red); }
+  .empty-state { text-align: center; padding: 32px 12px; font-style: italic; color: var(--ink-soft); font-size: 15px; }
+  .copy-prev {
+    margin-bottom: 24px; padding: 12px 16px; background: var(--accent-soft);
+    border: 2px dashed var(--accent); display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .copy-prev-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--ink); }
+  .copy-prev button {
+    padding: 8px 14px; background: var(--ink); color: var(--paper); border: 2px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; cursor: pointer; font-weight: 600;
+  }
+  .copy-prev button:hover { background: var(--accent); }
+  .history-table { background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow); overflow: hidden; }
+  .history-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--ink); gap: 12px;
+  }
+  .history-row:last-child { border-bottom: none; }
+  .history-row.header-row {
+    background: var(--ink); color: var(--paper); font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase;
+  }
+  .history-month { font-size: 18px; font-weight: 600; font-style: italic; }
+  .history-value { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; text-align: right; }
+  .history-value.income { color: var(--green); }
+  .history-value.expense { color: var(--red); }
+  .history-value.positive { color: var(--green); }
+  .history-value.negative { color: var(--red); }
+  .history-row.header-row .history-value { color: var(--paper); }
+  .history-empty { padding: 48px 20px; text-align: center; font-style: italic; color: var(--ink-soft); }
+  .history-totals { background: var(--accent-soft); border-top: 2px solid var(--ink); }
+  .history-totals .history-month { font-weight: 800; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 28px; }
+  .actions .btn { width: auto; padding: 12px 20px; }
+  .currency-select {
+    background: var(--bg); border: 2px solid var(--ink); padding: 6px 10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; cursor: pointer;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26, 23, 21, 0.6);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 32px 28px;
+    max-width: 400px; width: 100%;
+    position: relative;
+  }
+  .modal-title {
+    font-size: 28px; font-weight: 800; font-style: italic;
+    letter-spacing: -0.02em; margin-bottom: 20px;
+  }
+  .modal label {
+    display: block; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-soft); margin-bottom: 6px; margin-top: 12px;
+  }
+  .modal input {
+    width: 100%; padding: 12px 14px; border: 2px solid var(--ink);
+    background: var(--bg); font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; letter-spacing: 0.2em; text-align: center;
+  }
+  .modal input:focus { outline: none; background: var(--accent-soft); }
+  .modal-msg {
+    margin-top: 12px; min-height: 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .modal-msg.error { color: var(--red); }
+  .modal-msg.success { color: var(--green); }
+  .modal-actions {
+    display: flex; gap: 8px; margin-top: 20px;
+  }
+  .modal-actions .btn { flex: 1; padding: 12px; }
+
+  /* Settings gear button */
+  .settings-btn {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    width: 40px; height: 40px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: transform 0.1s, background 0.1s;
+  }
+  .settings-btn:hover { background: var(--accent); color: var(--paper); transform: rotate(30deg); }
+
+  /* Settings menu items */
+  .settings-row {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 14px 0;
+    border-bottom: 1px dashed var(--ink-soft);
+  }
+  .settings-row:last-of-type { border-bottom: none; }
+  .settings-row-label {
+    flex: 1; min-width: 0;
+  }
+  .settings-row-title {
+    font-size: 16px; font-weight: 600;
+  }
+  .settings-row-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.1em;
+    color: var(--ink-soft); margin-top: 2px;
+  }
+  .settings-row button {
+    padding: 8px 14px;
+    background: var(--ink); color: var(--paper);
+    border: 2px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; cursor: pointer; font-weight: 600;
+    white-space: nowrap;
+  }
+  .settings-row button:hover { background: var(--accent); }
+  .settings-row button.danger { background: var(--red); border-color: var(--red); }
+  .settings-row button.danger:hover { background: var(--ink); border-color: var(--ink); }
+
+  .modal-wide { max-width: 480px; }
+
+  /* Lending panel */
+  .lending-section {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+
+  .lending-add-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 110px auto;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .lending-add-row input {
+    padding: 10px 12px; border: 2px solid var(--ink); background: var(--bg);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+  .lending-add-row input:focus { outline: none; background: var(--accent-soft); }
+  .lending-add-row button {
+    padding: 10px 16px; background: var(--accent); color: var(--paper);
+    border: 2px solid var(--ink); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; font-weight: 600;
+  }
+  .lending-add-row button:hover { background: var(--ink); }
+
+  .lending-list { list-style: none; }
+  .lending-list li {
+    display: grid;
+    grid-template-columns: 1fr 1fr 110px auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px dotted var(--ink-soft);
+  }
+  .lending-list li:last-child { border-bottom: none; }
+  .lending-list li.paid {
+    opacity: 0.55;
+  }
+  .lending-list li.paid .item-name,
+  .lending-list li.paid .lending-date {
+    text-decoration: line-through;
+  }
+
+  .lending-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+  }
+
+  .lending-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: right;
+  }
+
+  .paid-toggle {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .paid-toggle:hover { background: var(--accent-soft); }
+  .paid-toggle.paid {
+    background: var(--green);
+    color: var(--paper);
+    border-color: var(--green);
+  }
+  .paid-toggle.paid:hover { background: var(--ink); border-color: var(--ink); }
+
+  /* Lending summary row */
+  .lending-summary {
+    display: flex; gap: 24px; justify-content: flex-end;
+    padding-top: 16px; margin-top: 12px;
+    border-top: 1px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .lending-summary span strong {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; font-style: italic;
+    margin-left: 6px; letter-spacing: 0;
+    text-transform: none;
+  }
+  .lending-summary .outstanding strong { color: var(--accent); }
+  .lending-summary .returned strong { color: var(--green); }
+
+  .restore-file-input { display: none; }
+  @media (max-width: 720px) {
+    .header-left .title { font-size: 38px; }
+    .summary { grid-template-columns: 1fr; }
+    .summary-cell { border-right: none; border-bottom: 2px solid var(--ink); }
+    .summary-cell:last-child { border-bottom: none; }
+    .summary-value { font-size: 28px; }
+    .grid { grid-template-columns: 1fr; }
+    .add-row { grid-template-columns: 1fr 90px; }
+    .add-row button { grid-column: 1 / -1; }
+    .month-display .month-name { font-size: 22px; }
+    .history-row { grid-template-columns: 1.5fr 1fr 1fr; font-size: 12px; }
+    .history-row .col-hide { display: none; }
+    .lending-add-row { grid-template-columns: 1fr 1fr 90px; }
+    .lending-add-row button { grid-column: 1 / -1; }
+    .lending-list li {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "name amount"
+        "date toggle"
+        "delete delete";
+      gap: 6px 12px;
+    }
+    .lending-list li .item-name { grid-area: name; }
+    .lending-list li .lending-amount { grid-area: amount; }
+    .lending-list li .lending-date { grid-area: date; }
+    .lending-list li .paid-toggle { grid-area: toggle; justify-self: end; }
+    .lending-list li .item-delete { grid-area: delete; justify-self: end; }
+    .lending-summary { flex-direction: column; gap: 8px; align-items: flex-end; }
+    .settings-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="login-wrap" id="loginScreen">
+  <div class="login-card">
+    <div class="brand">Ledger.</div>
+    <div class="brand-sub">Monthly Salary Control</div>
+    <div class="divider"></div>
+    <label for="passwordInput">Enter Passphrase</label>
+    <input type="password" id="passwordInput" autocomplete="off" placeholder="••••••••" />
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn" id="loginBtn">Unlock</button>
+    <div class="hint">First time? Default password: <strong>1234</strong></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header>
+    <div class="header-left">
+      <div class="title">Ledger.</div>
+      <div class="subtitle">Monthly Salary Control</div>
+    </div>
+    <div class="header-right" style="display:flex; gap:8px; align-items:center;">
+      <select class="currency-select" id="currencySelect">
+        <option value="$">USD ($)</option>
+        <option value="€">EUR (€)</option>
+        <option value="£">GBP (£)</option>
+        <option value="¥">JPY (¥)</option>
+        <option value="₹">INR (₹)</option>
+        <option value="₦">NGN (₦)</option>
+        <option value="R$">BRL (R$)</option>
+        <option value="kr">SEK (kr)</option>
+        <option value="A$">AUD (A$)</option>
+        <option value="C$">CAD (C$)</option>
+        <option value="QAR">QAR</option>
+        <option value="AED">AED</option>
+        <option value="SAR">SAR</option>
+      </select>
+      <button class="settings-btn" id="settingsBtn" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-view="monthly">This Month</button>
+    <button class="tab" data-view="history">History</button>
+  </div>
+
+  <div class="view active" id="monthlyView">
+    <div class="month-nav">
+      <button class="month-nav-btn" id="prevMonth" title="Previous month">‹</button>
+      <div class="month-display">
+        <div class="month-name" id="currentMonthName">—</div>
+        <div class="month-meta" id="currentMonthMeta">—</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="monthJump" class="currency-select" title="Jump to month"></select>
+        <button class="month-nav-btn" id="nextMonth" title="Next month">›</button>
+      </div>
+    </div>
+
+    <div class="copy-prev" id="copyPrevBox" style="display:none;">
+      <div class="copy-prev-text" id="copyPrevText">Empty month — copy entries from previous?</div>
+      <button id="copyPrevBtn">Copy from previous month</button>
+    </div>
+
+    <div class="summary">
+      <div class="summary-cell">
+        <div class="summary-label">Income</div>
+        <div class="summary-value" id="totalIncome">0.00</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">Expenses</div>
+        <div class="summary-value" id="totalExpenses">0.00</div>
+      </div>
+      <div class="summary-cell savings" id="savingsCell">
+        <div class="summary-label">Savings · <span id="savingsPercent">0%</span></div>
+        <div class="summary-value" id="totalSavings">0.00</div>
+        <div class="savings-bar"><div class="savings-bar-fill" id="savingsBar"></div></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel income">
+        <div class="panel-header">
+          <div class="panel-title">Income</div>
+          <div class="panel-count" id="incomeCount">0 entries</div>
+        </div>
+        <div class="add-row">
+          <input type="text" id="incomeName" placeholder="e.g. Monthly salary" />
+          <input type="number" id="incomeAmount" placeholder="0.00" step="0.01" min="0" />
+          <button id="addIncomeBtn">Add</button>
+        </div>
+        <ul class="list" id="incomeList"></ul>
+      </div>
+
+      <div class="panel expense">
+        <div class="panel-header">
+          <div class="panel-title">Expenses</div>
+          <div class="panel-count" id="expenseCount">0 entries</div>
+        </div>
+        <div class="add-row">
+          <input type="text" id="expenseName" placeholder="e.g. Rent" />
+          <input type="number" id="expenseAmount" placeholder="0.00" step="0.01" min="0" />
+          <button id="addExpenseBtn">Add</button>
+        </div>
+        <ul class="list" id="expenseList"></ul>
+      </div>
+    </div>
+
+    <!-- Lending section -->
+    <div class="lending-section">
+      <div class="panel-header">
+        <div class="panel-title">Lending</div>
+        <div class="panel-count" id="lendingCount">0 loans</div>
+      </div>
+      <div class="lending-add-row">
+        <input type="text" id="lendingName" placeholder="Who borrowed it?" />
+        <input type="text" id="lendingNote" placeholder="Note (optional)" />
+        <input type="number" id="lendingAmount" placeholder="0.00" step="0.01" min="0" />
+        <button id="addLendingBtn">Lend</button>
+      </div>
+      <ul class="lending-list" id="lendingList"></ul>
+      <div class="lending-summary" id="lendingSummary" style="display:none;">
+        <span class="outstanding">Outstanding<strong id="outstandingAmount">0.00</strong></span>
+        <span class="returned">Returned<strong id="returnedAmount">0.00</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="historyView">
+    <div class="history-table" id="historyTable"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="logoutBtn">Lock</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal modal-wide">
+    <div class="modal-title">Settings</div>
+
+    <div class="settings-row">
+      <div class="settings-row-label">
+        <div class="settings-row-title">Auto-Save Folder</div>
+        <div class="settings-row-desc" id="autoSaveDesc">Pick a folder once — data auto-saves there after every change</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+        <button id="pickFolderBtn">Choose Folder</button>
+        <button id="clearFolderBtn" class="danger" style="display:none;">Disable</button>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row-label">
+        <div class="settings-row-title">Manual Backup</div>
+        <div class="settings-row-desc">Download a backup file right now</div>
+      </div>
+      <button id="backupBtn">Download</button>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row-label">
+        <div class="settings-row-title">Restore Data</div>
+        <div class="settings-row-desc">Replace current data with a backup file</div>
+      </div>
+      <button id="restoreBtn">Choose File</button>
+      <input type="file" id="restoreFileInput" class="restore-file-input" accept=".json,application/json" />
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row-label">
+        <div class="settings-row-title">Change Password</div>
+        <div class="settings-row-desc">Update your unlock passphrase</div>
+      </div>
+      <button id="openChangePassBtn">Change</button>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-row-label">
+        <div class="settings-row-title">Clear All Data</div>
+        <div class="settings-row-desc">Permanently delete every month & loan</div>
+      </div>
+      <button class="danger" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="modal-msg" id="settingsMsg"></div>
+
+    <div class="modal-actions">
+      <button class="btn" id="settingsClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="passModal">
+  <div class="modal">
+    <div class="modal-title">Change Password</div>
+    <label for="passCurrent">Current Password</label>
+    <input type="password" id="passCurrent" autocomplete="off" />
+    <label for="passNew">New Password</label>
+    <input type="password" id="passNew" autocomplete="off" />
+    <label for="passConfirm">Confirm New Password</label>
+    <input type="password" id="passConfirm" autocomplete="off" />
+    <div class="modal-msg" id="passMsg"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="passCancel">Cancel</button>
+      <button class="btn" id="passSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'ledger_data_v3';
+  const OLD_STORAGE_KEYS = ['ledger_data_v2'];
+  const PASS_KEY = 'ledger_pass_v1';
+  const DEFAULT_PASS = '1234';
+  const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  let state = { months: {}, currency: '$', currentKey: null };
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  }
+  function parseKey(k) { const [y,m] = k.split('-').map(Number); return { year: y, month: m-1 }; }
+  function formatKey(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+  function shiftKey(k, delta) {
+    const { year, month } = parseKey(k);
+    const d = new Date(year, month + delta, 1);
+    return formatKey(d.getFullYear(), d.getMonth());
+  }
+  function ensureMonth(k) {
+    if (!state.months[k]) state.months[k] = { income: [], expenses: [], lending: [] };
+    if (!state.months[k].lending) state.months[k].lending = [];
+  }
+  function load() {
+    let raw = localStorage.getItem(STORAGE_KEY);
+    // migrate from older version if needed
+    if (!raw) {
+      for (const k of OLD_STORAGE_KEYS) {
+        const old = localStorage.getItem(k);
+        if (old) { raw = old; break; }
+      }
+    }
+    if (raw) { try { state = JSON.parse(raw); } catch(e) {} }
+    if (!state.months) state.months = {};
+    if (!state.currency) state.currency = '$';
+    if (!state.currentKey) state.currentKey = todayKey();
+    // ensure lending arrays exist on all loaded months
+    Object.keys(state.months).forEach(k => ensureMonth(k));
+    ensureMonth(state.currentKey);
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    scheduleAutoSave();
+  }
+
+  // ============ AUTO-SAVE (File System Access API) ============
+  // Folder handle is stored in IndexedDB since localStorage can't hold it.
+  const IDB_NAME = 'ledger-fs';
+  const IDB_STORE = 'handles';
+  const HANDLE_KEY = 'backup-folder';
+  const AUTOSAVE_FILENAME = 'ledger-backup.json';
+  let folderHandle = null;            // active handle, in memory
+  let autoSaveTimer = null;            // debounce
+  let autoSaveSupported = ('showDirectoryPicker' in window);
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbGet(key) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbSet(key, value) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbDel(key) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function verifyPermission(handle, write = true) {
+    const opts = { mode: write ? 'readwrite' : 'read' };
+    if ((await handle.queryPermission(opts)) === 'granted') return true;
+    if ((await handle.requestPermission(opts)) === 'granted') return true;
+    return false;
+  }
+
+  async function loadFolderHandle() {
+    if (!autoSaveSupported) return;
+    try {
+      const h = await idbGet(HANDLE_KEY);
+      if (h) {
+        folderHandle = h;
+      }
+    } catch (e) { /* IDB unavailable, ignore */ }
+  }
+
+  function buildBackupPayload() {
+    return JSON.stringify({
+      app: 'Ledger',
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      data: state
+    }, null, 2);
+  }
+
+  async function writeToFolder(silent = false) {
+    if (!folderHandle) return false;
+    try {
+      const ok = await verifyPermission(folderHandle, true);
+      if (!ok) {
+        if (!silent) showSettingsMsg('✗ Permission to write to folder was denied', 'error');
+        updateFolderUI();
+        return false;
+      }
+      const fileHandle = await folderHandle.getFileHandle(AUTOSAVE_FILENAME, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(buildBackupPayload());
+      await writable.close();
+      updateAutoSaveStatus(true);
+      return true;
+    } catch (err) {
+      console.warn('Auto-save failed:', err);
+      updateAutoSaveStatus(false, err.message);
+      return false;
+    }
+  }
+
+  // Debounced auto-save: triggers ~600ms after the last change
+  function scheduleAutoSave() {
+    if (!folderHandle) return;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => writeToFolder(true), 600);
+  }
+
+  function updateAutoSaveStatus(success, errMsg) {
+    const desc = document.getElementById('autoSaveDesc');
+    if (!desc) return;
+    if (!folderHandle) {
+      desc.textContent = autoSaveSupported
+        ? 'Pick a folder once — data auto-saves there after every change'
+        : 'Auto-save needs Chrome, Edge, or Opera on desktop — not supported here';
+      desc.style.color = '';
+      return;
+    }
+    if (success) {
+      const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      desc.textContent = `Saving to: ${folderHandle.name}/ledger-backup.json · last saved ${t}`;
+      desc.style.color = 'var(--green)';
+    } else if (errMsg) {
+      desc.textContent = `Saving to: ${folderHandle.name}/ · last attempt failed (${errMsg})`;
+      desc.style.color = 'var(--red)';
+    } else {
+      desc.textContent = `Saving to: ${folderHandle.name}/ledger-backup.json`;
+      desc.style.color = 'var(--ink-soft)';
+    }
+  }
+
+  function updateFolderUI() {
+    const pickBtn = document.getElementById('pickFolderBtn');
+    const clearBtn = document.getElementById('clearFolderBtn');
+    if (!pickBtn) return;
+    if (!autoSaveSupported) {
+      pickBtn.disabled = true;
+      pickBtn.style.opacity = '0.5';
+      pickBtn.style.cursor = 'not-allowed';
+      pickBtn.textContent = 'Not Supported';
+      clearBtn.style.display = 'none';
+    } else if (folderHandle) {
+      pickBtn.textContent = 'Change Folder';
+      clearBtn.style.display = 'inline-flex';
+    } else {
+      pickBtn.textContent = 'Choose Folder';
+      clearBtn.style.display = 'none';
+    }
+    updateAutoSaveStatus(false);
+  }
+  function getPassword() { return localStorage.getItem(PASS_KEY) || DEFAULT_PASS; }
+  function setPassword(p) { localStorage.setItem(PASS_KEY, p); }
+  function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function monthLabel(k) { const {year,month} = parseKey(k); return `${MONTH_NAMES[month]} ${year}`; }
+  function shortMonthLabel(k) { const {year,month} = parseKey(k); return `${MONTH_NAMES[month].slice(0,3)} ${year}`; }
+  function monthTotals(k) {
+    const m = state.months[k] || { income: [], expenses: [] };
+    const inc = m.income.reduce((s,i)=>s+i.amount, 0);
+    const exp = m.expenses.reduce((s,i)=>s+i.amount, 0);
+    return { income: inc, expenses: exp, savings: inc - exp };
+  }
+
+  // Login
+  const loginScreen = document.getElementById('loginScreen');
+  const app = document.getElementById('app');
+  const passwordInput = document.getElementById('passwordInput');
+  const errorMsg = document.getElementById('errorMsg');
+  function attemptLogin() {
+    if (passwordInput.value === getPassword()) {
+      loginScreen.style.display = 'none';
+      app.classList.add('active');
+      errorMsg.textContent = '';
+      passwordInput.value = '';
+      render();
+    } else {
+      errorMsg.textContent = '✗ Incorrect passphrase';
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+  }
+  document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+  passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') attemptLogin(); });
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(tab.dataset.view + 'View').classList.add('active');
+      render();
+    });
+  });
+
+  // Month nav
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    state.currentKey = shiftKey(state.currentKey, -1);
+    ensureMonth(state.currentKey); save(); render();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    state.currentKey = shiftKey(state.currentKey, 1);
+    ensureMonth(state.currentKey); save(); render();
+  });
+  document.getElementById('monthJump').addEventListener('change', e => {
+    state.currentKey = e.target.value;
+    ensureMonth(state.currentKey); save(); render();
+  });
+
+  // Copy from prev
+  document.getElementById('copyPrevBtn').addEventListener('click', () => {
+    const prevKey = shiftKey(state.currentKey, -1);
+    const prev = state.months[prevKey];
+    if (!prev) return;
+    state.months[state.currentKey] = {
+      income: prev.income.map(i => ({ name: i.name, amount: i.amount })),
+      expenses: prev.expenses.map(i => ({ name: i.name, amount: i.amount })),
+      lending: [] // don't copy loans — they belong to the month they were made
+    };
+    save(); render();
+  });
+
+  // Add
+  document.getElementById('addIncomeBtn').addEventListener('click', () => {
+    const name = document.getElementById('incomeName').value.trim();
+    const amount = parseFloat(document.getElementById('incomeAmount').value);
+    if (!name || isNaN(amount) || amount <= 0) { alert('Please enter a name and a positive amount.'); return; }
+    state.months[state.currentKey].income.push({ name, amount });
+    document.getElementById('incomeName').value = '';
+    document.getElementById('incomeAmount').value = '';
+    save(); render();
+  });
+  document.getElementById('addExpenseBtn').addEventListener('click', () => {
+    const name = document.getElementById('expenseName').value.trim();
+    const amount = parseFloat(document.getElementById('expenseAmount').value);
+    if (!name || isNaN(amount) || amount <= 0) { alert('Please enter a name and a positive amount.'); return; }
+    state.months[state.currentKey].expenses.push({ name, amount });
+    document.getElementById('expenseName').value = '';
+    document.getElementById('expenseAmount').value = '';
+    save(); render();
+  });
+  ['incomeName','incomeAmount'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('addIncomeBtn').click();
+    });
+  });
+  ['expenseName','expenseAmount'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('addExpenseBtn').click();
+    });
+  });
+
+  // Lending
+  document.getElementById('addLendingBtn').addEventListener('click', () => {
+    const name = document.getElementById('lendingName').value.trim();
+    const note = document.getElementById('lendingNote').value.trim();
+    const amount = parseFloat(document.getElementById('lendingAmount').value);
+    if (!name || isNaN(amount) || amount <= 0) {
+      alert('Please enter a name and a positive amount.');
+      return;
+    }
+    const today = new Date();
+    const dateStr = `${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}`;
+    state.months[state.currentKey].lending.push({
+      name, note, amount, date: dateStr, paid: false
+    });
+    document.getElementById('lendingName').value = '';
+    document.getElementById('lendingNote').value = '';
+    document.getElementById('lendingAmount').value = '';
+    save(); render();
+  });
+  ['lendingName','lendingNote','lendingAmount'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('addLendingBtn').click();
+    });
+  });
+
+  // Currency
+  document.getElementById('currencySelect').addEventListener('change', e => {
+    state.currency = e.target.value; save(); render();
+  });
+
+  // Actions
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    app.classList.remove('active');
+    loginScreen.style.display = 'flex';
+    passwordInput.focus();
+  });
+  // Clear all data (from inside settings modal)
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (confirm('Delete ALL data for ALL months? This cannot be undone.')) {
+      state.months = {}; state.currentKey = todayKey();
+      ensureMonth(state.currentKey); save(); render();
+      showSettingsMsg('✓ All data cleared', 'success');
+    }
+  });
+
+  // Settings modal
+  function showSettingsMsg(text, type) {
+    const el = document.getElementById('settingsMsg');
+    el.textContent = text;
+    el.className = 'modal-msg ' + (type || '');
+    if (text) setTimeout(() => { if (el.textContent === text) { el.textContent=''; el.className='modal-msg'; } }, 3000);
+  }
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    showSettingsMsg('', '');
+    updateFolderUI();
+    document.getElementById('settingsModal').classList.add('active');
+  });
+  document.getElementById('settingsClose').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.remove('active');
+  });
+  document.getElementById('settingsModal').addEventListener('click', e => {
+    if (e.target.id === 'settingsModal') {
+      document.getElementById('settingsModal').classList.remove('active');
+    }
+  });
+
+  // Pick auto-save folder
+  document.getElementById('pickFolderBtn').addEventListener('click', async () => {
+    if (!autoSaveSupported) return;
+    try {
+      const handle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'ledger-backup-dir' });
+      const ok = await verifyPermission(handle, true);
+      if (!ok) {
+        showSettingsMsg('✗ Permission to write was denied', 'error');
+        return;
+      }
+      folderHandle = handle;
+      await idbSet(HANDLE_KEY, handle);
+      const wrote = await writeToFolder(true);
+      updateFolderUI();
+      if (wrote) {
+        showSettingsMsg(`✓ Auto-save enabled — saved to ${handle.name}/ledger-backup.json`, 'success');
+      } else {
+        showSettingsMsg('Folder set, but first save failed. Try again.', 'error');
+      }
+    } catch (err) {
+      // User cancelled the picker — no message needed
+      if (err.name !== 'AbortError') {
+        showSettingsMsg('✗ ' + err.message, 'error');
+      }
+    }
+  });
+
+  // Disable auto-save folder
+  document.getElementById('clearFolderBtn').addEventListener('click', async () => {
+    folderHandle = null;
+    try { await idbDel(HANDLE_KEY); } catch(e) {}
+    updateFolderUI();
+    showSettingsMsg('Auto-save disabled', 'success');
+  });
+
+  // Backup — download JSON file
+  document.getElementById('backupBtn').addEventListener('click', () => {
+    const payload = {
+      app: 'Ledger',
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      data: state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `ledger-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showSettingsMsg('✓ Backup downloaded — save it somewhere safe', 'success');
+  });
+
+  // Restore — read JSON file
+  document.getElementById('restoreBtn').addEventListener('click', () => {
+    document.getElementById('restoreFileInput').click();
+  });
+  document.getElementById('restoreFileInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const data = parsed.data || parsed; // accept raw state or wrapped
+        if (!data.months || typeof data.months !== 'object') {
+          throw new Error('Invalid file: no months data');
+        }
+        if (!confirm('This will replace ALL current data with the backup. Continue?')) {
+          e.target.value = '';
+          return;
+        }
+        state = {
+          months: data.months,
+          currency: data.currency || '$',
+          currentKey: data.currentKey || todayKey()
+        };
+        Object.keys(state.months).forEach(k => ensureMonth(k));
+        ensureMonth(state.currentKey);
+        save(); render();
+        showSettingsMsg('✓ Data restored successfully', 'success');
+      } catch (err) {
+        showSettingsMsg('✗ Could not read file: ' + err.message, 'error');
+      }
+      e.target.value = ''; // reset so same file can be picked again
+    };
+    reader.onerror = () => showSettingsMsg('✗ Failed to read file', 'error');
+    reader.readAsText(file);
+  });
+
+  // Open change-password modal from settings
+  document.getElementById('openChangePassBtn').addEventListener('click', () => {
+    document.getElementById('passCurrent').value = '';
+    document.getElementById('passNew').value = '';
+    document.getElementById('passConfirm').value = '';
+    document.getElementById('passMsg').textContent = '';
+    document.getElementById('passMsg').className = 'modal-msg';
+    document.getElementById('passModal').classList.add('active');
+    setTimeout(() => document.getElementById('passCurrent').focus(), 50);
+  });
+
+  document.getElementById('passCancel').addEventListener('click', () => {
+    document.getElementById('passModal').classList.remove('active');
+  });
+
+  document.getElementById('passSave').addEventListener('click', savePassword);
+
+  // Allow Enter key to submit from any field
+  ['passCurrent','passNew','passConfirm'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') savePassword();
+    });
+  });
+
+  // Click outside modal to close
+  document.getElementById('passModal').addEventListener('click', e => {
+    if (e.target.id === 'passModal') {
+      document.getElementById('passModal').classList.remove('active');
+    }
+  });
+
+  function savePassword() {
+    const current = document.getElementById('passCurrent').value;
+    const next = document.getElementById('passNew').value;
+    const confirmNext = document.getElementById('passConfirm').value;
+    const msg = document.getElementById('passMsg');
+
+    if (!current || !next || !confirmNext) {
+      msg.textContent = '✗ All fields are required';
+      msg.className = 'modal-msg error';
+      return;
+    }
+    if (current !== getPassword()) {
+      msg.textContent = '✗ Current password is incorrect';
+      msg.className = 'modal-msg error';
+      return;
+    }
+    if (next.length < 4) {
+      msg.textContent = '✗ New password must be at least 4 characters';
+      msg.className = 'modal-msg error';
+      return;
+    }
+    if (next !== confirmNext) {
+      msg.textContent = '✗ New passwords do not match';
+      msg.className = 'modal-msg error';
+      return;
+    }
+    setPassword(next);
+    msg.textContent = '✓ Password updated successfully';
+    msg.className = 'modal-msg success';
+    setTimeout(() => {
+      document.getElementById('passModal').classList.remove('active');
+    }, 1200);
+  }
+
+  function render() {
+    document.getElementById('currencySelect').value = state.currency;
+    renderMonthView();
+    renderHistoryView();
+    renderMonthJump();
+  }
+
+  function renderMonthJump() {
+    const select = document.getElementById('monthJump');
+    select.innerHTML = '';
+    const keys = Object.keys(state.months);
+    if (!keys.includes(state.currentKey)) keys.push(state.currentKey);
+    keys.sort();
+    keys.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = shortMonthLabel(k);
+      if (k === state.currentKey) opt.selected = true;
+      select.appendChild(opt);
+    });
+  }
+
+  function renderMonthView() {
+    const key = state.currentKey;
+    ensureMonth(key);
+    const m = state.months[key];
+
+    document.getElementById('currentMonthName').textContent = monthLabel(key);
+    document.getElementById('currentMonthMeta').textContent = key === todayKey() ? 'Current Month' : '';
+
+    const prevKey = shiftKey(key, -1);
+    const prev = state.months[prevKey];
+    const currentEmpty = m.income.length === 0 && m.expenses.length === 0 && m.lending.length === 0;
+    const prevHasData = prev && (prev.income.length > 0 || prev.expenses.length > 0);
+    const copyBox = document.getElementById('copyPrevBox');
+    if (currentEmpty && prevHasData) {
+      copyBox.style.display = 'flex';
+      document.getElementById('copyPrevText').textContent = `Empty month — copy entries from ${shortMonthLabel(prevKey)}?`;
+    } else {
+      copyBox.style.display = 'none';
+    }
+
+    const incomeList = document.getElementById('incomeList');
+    incomeList.innerHTML = '';
+    if (m.income.length === 0) {
+      incomeList.innerHTML = '<div class="empty-state">No income added yet</div>';
+    } else {
+      m.income.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="item-name">${escapeHtml(item.name)}</span>
+          <span class="item-amount">+${state.currency}${fmt(item.amount)}</span>
+          <button class="item-delete" data-type="income" data-idx="${idx}">×</button>
+        `;
+        incomeList.appendChild(li);
+      });
+    }
+
+    const expenseList = document.getElementById('expenseList');
+    expenseList.innerHTML = '';
+    if (m.expenses.length === 0) {
+      expenseList.innerHTML = '<div class="empty-state">No expenses added yet</div>';
+    } else {
+      m.expenses.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="item-name">${escapeHtml(item.name)}</span>
+          <span class="item-amount">−${state.currency}${fmt(item.amount)}</span>
+          <button class="item-delete" data-type="expense" data-idx="${idx}">×</button>
+        `;
+        expenseList.appendChild(li);
+      });
+    }
+
+    document.getElementById('incomeCount').textContent = `${m.income.length} ${m.income.length === 1 ? 'entry' : 'entries'}`;
+    document.getElementById('expenseCount').textContent = `${m.expenses.length} ${m.expenses.length === 1 ? 'entry' : 'entries'}`;
+
+    // Lending render
+    const lendingList = document.getElementById('lendingList');
+    lendingList.innerHTML = '';
+    if (m.lending.length === 0) {
+      lendingList.innerHTML = '<div class="empty-state">No loans yet</div>';
+      document.getElementById('lendingSummary').style.display = 'none';
+    } else {
+      m.lending.forEach((item, idx) => {
+        const li = document.createElement('li');
+        if (item.paid) li.classList.add('paid');
+        const noteText = item.note ? ` · ${escapeHtml(item.note)}` : '';
+        li.innerHTML = `
+          <span class="item-name">${escapeHtml(item.name)}<span style="color:var(--ink-soft); font-size:13px;">${noteText}</span></span>
+          <span class="lending-date">${escapeHtml(item.date || '')}</span>
+          <span class="lending-amount">${state.currency}${fmt(item.amount)}</span>
+          <button class="paid-toggle ${item.paid ? 'paid' : ''}" data-idx="${idx}">${item.paid ? '✓ Paid' : 'Mark Paid'}</button>
+          <button class="item-delete" data-type="lending" data-idx="${idx}">×</button>
+        `;
+        lendingList.appendChild(li);
+      });
+      // summary
+      const outstanding = m.lending.filter(l => !l.paid).reduce((s,l) => s + l.amount, 0);
+      const returned = m.lending.filter(l => l.paid).reduce((s,l) => s + l.amount, 0);
+      document.getElementById('outstandingAmount').textContent = `${state.currency}${fmt(outstanding)}`;
+      document.getElementById('returnedAmount').textContent = `${state.currency}${fmt(returned)}`;
+      document.getElementById('lendingSummary').style.display = 'flex';
+    }
+    document.getElementById('lendingCount').textContent =
+      `${m.lending.length} ${m.lending.length === 1 ? 'loan' : 'loans'}`;
+
+    const t = monthTotals(key);
+    const pct = t.income > 0 ? (t.savings / t.income) * 100 : 0;
+    document.getElementById('totalIncome').textContent = `${state.currency}${fmt(t.income)}`;
+    document.getElementById('totalExpenses').textContent = `${state.currency}${fmt(t.expenses)}`;
+    document.getElementById('totalSavings').textContent = `${state.currency}${fmt(t.savings)}`;
+    document.getElementById('savingsPercent').textContent = `${pct.toFixed(1)}%`;
+
+    const savingsCell = document.getElementById('savingsCell');
+    const savingsBar = document.getElementById('savingsBar');
+    if (t.savings < 0) {
+      savingsCell.classList.add('negative');
+      savingsBar.style.width = '100%';
+      savingsBar.style.background = 'var(--red)';
+    } else {
+      savingsCell.classList.remove('negative');
+      savingsBar.style.background = 'var(--green)';
+      savingsBar.style.width = `${Math.min(Math.max(pct, 0), 100)}%`;
+    }
+
+    document.querySelectorAll('.item-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.type;
+        const idx = parseInt(btn.dataset.idx, 10);
+        if (type === 'income') state.months[key].income.splice(idx, 1);
+        else if (type === 'expense') state.months[key].expenses.splice(idx, 1);
+        else if (type === 'lending') state.months[key].lending.splice(idx, 1);
+        save(); render();
+      });
+    });
+
+    document.querySelectorAll('.paid-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        const loan = state.months[key].lending[idx];
+        loan.paid = !loan.paid;
+        save(); render();
+      });
+    });
+  }
+
+  function renderHistoryView() {
+    const table = document.getElementById('historyTable');
+    const keys = Object.keys(state.months).sort().reverse();
+    const nonEmptyKeys = keys.filter(k => {
+      const m = state.months[k];
+      return m.income.length > 0 || m.expenses.length > 0 || (m.lending && m.lending.length > 0);
+    });
+
+    if (nonEmptyKeys.length === 0) {
+      table.innerHTML = '<div class="history-empty">No history yet — add entries to a month to see them here.</div>';
+      return;
+    }
+
+    let html = `
+      <div class="history-row header-row">
+        <div>Month</div>
+        <div class="history-value">Income</div>
+        <div class="history-value">Expenses</div>
+        <div class="history-value">Savings</div>
+        <div class="history-value col-hide">Rate</div>
+      </div>
+    `;
+
+    let totalIncome = 0, totalExpenses = 0, totalSavings = 0;
+    nonEmptyKeys.forEach(k => {
+      const t = monthTotals(k);
+      const pct = t.income > 0 ? (t.savings / t.income) * 100 : 0;
+      totalIncome += t.income;
+      totalExpenses += t.expenses;
+      totalSavings += t.savings;
+      html += `
+        <div class="history-row">
+          <div class="history-month">${monthLabel(k)}</div>
+          <div class="history-value income">${state.currency}${fmt(t.income)}</div>
+          <div class="history-value expense">${state.currency}${fmt(t.expenses)}</div>
+          <div class="history-value ${t.savings >= 0 ? 'positive' : 'negative'}">${state.currency}${fmt(t.savings)}</div>
+          <div class="history-value col-hide ${t.savings >= 0 ? 'positive' : 'negative'}">${pct.toFixed(1)}%</div>
+        </div>
+      `;
+    });
+
+    const totalPct = totalIncome > 0 ? (totalSavings / totalIncome) * 100 : 0;
+    html += `
+      <div class="history-row history-totals">
+        <div class="history-month">All-time Total</div>
+        <div class="history-value income">${state.currency}${fmt(totalIncome)}</div>
+        <div class="history-value expense">${state.currency}${fmt(totalExpenses)}</div>
+        <div class="history-value ${totalSavings >= 0 ? 'positive' : 'negative'}">${state.currency}${fmt(totalSavings)}</div>
+        <div class="history-value col-hide ${totalSavings >= 0 ? 'positive' : 'negative'}">${totalPct.toFixed(1)}%</div>
+      </div>
+    `;
+
+    table.innerHTML = html;
+  }
+
+  load();
+  loadFolderHandle();
+  passwordInput.focus();
+</script>
+
+</body>
+</html>
